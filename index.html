@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentTreasuryRouter — Autonomous Treasury Management</title>
+  <style>
+    :root {
+      --primary: #0F766E;
+      --primary-2: #14B8A6;
+      --accent: #F97316;
+      --bg: #FFFFFF;
+      --surface: #F8FAFC;
+      --surface-2: #F1F5F9;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: rgba(100, 116, 139, 0.18);
+      --border-strong: rgba(15, 118, 110, 0.28);
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #3B82F6;
+      --shadow-sm: 0 4px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --sidebar: 248px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid rgba(20, 184, 166, 0.35);
+      outline-offset: 2px;
+      border-radius: 10px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar) 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, #fcfffe 0%, #f6fbfa 100%);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 8px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: white;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(15, 118, 110, 0.22);
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav-group-title {
+      margin: 0 10px 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      padding: 12px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(15, 118, 110, 0.06);
+      border-color: rgba(15, 118, 110, 0.1);
+    }
+
+    .nav-btn.active {
+      background: rgba(15, 118, 110, 0.1);
+      border-color: rgba(15, 118, 110, 0.2);
+      box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.08);
+    }
+
+    .nav-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: white;
+      border: 1px solid rgba(100, 116, 139, 0.14);
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .nav-label strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .nav-label span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: rgba(20, 184, 166, 0.12);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .sidebar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .agent-stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .agent-row small {
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .dot.success { background: var(--success); }
+    .dot.warning { background: var(--warning); }
+    .dot.info { background: var(--info); }
+
+    .main {
+      padding: 28px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfefd 100%);
+    }
+
+    .shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: grid;
+      gap: 22px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .title-block h2 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.15;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .title-block p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: white;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 16px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-weight: 600;
+    }
+
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+
+    .btn.primary {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.success { background: rgba(16, 185, 129, 0.12); color: var(--success); }
+    .badge.warning { background: rgba(245, 158, 11, 0.14); color: #b77907; }
+    .badge.error { background: rgba(239, 68, 68, 0.12); color: var(--error); }
+    .badge.info { background: rgba(59, 130, 246, 0.12); color: var(--info); }
+    .badge.neutral { background: rgba(100, 116, 139, 0.12); color: var(--muted); }
+
+    .hero {
+      background: radial-gradient(circle at top right, rgba(20, 184, 166, 0.12), transparent 32%), linear-gradient(135deg, #ffffff 0%, #f6fbfa 100%);
+      border: 1px solid rgba(15, 118, 110, 0.14);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      display: grid;
+      grid-template-columns: 1.35fr 0.9fr;
+      gap: 22px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 104px;
+    }
+
+    .metric .label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      font-weight: 700;
+    }
+
+    .metric .value {
+      margin-top: 10px;
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .metric .sub {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .hero-aside {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .hero-aside h3, .card h3, .panel-header h3 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(100, 116, 139, 0.12);
+    }
+
+    .summary-item:last-child { border-bottom: 0; padding-bottom: 0; }
+
+    .summary-item strong { display: block; font-size: 14px; }
+    .summary-item span { color: var(--muted); font-size: 12px; display: block; margin-top: 3px; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(100, 116, 139, 0.15);
+      border-radius: 18px;
+      padding: 22px;
+      transition: 0.2s ease;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card:hover {
+      border-color: rgba(15, 118, 110, 0.24);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-7 { grid-column: span 7; }
+    .span-6 { grid-column: span 6; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .span-3 { grid-column: span 3; }
+
+    .card-header, .panel-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    .muted { color: var(--muted); }
+    .tiny { font-size: 12px; }
+    .small { font-size: 14px; }
+
+    .chart-wrap {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.75));
+      border: 1px solid rgba(100, 116, 139, 0.12);
+      padding: 12px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .seg-list, .scenario-list, .policy-list, .route-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .seg-row, .scenario-item, .policy-item, .route-item {
+      background: white;
+      border: 1px solid rgba(100, 116, 139, 0.12);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .seg-top, .route-top, .scenario-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress {
+      height: 10px;
+      background: rgba(100, 116, 139, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+    }
+
+    .progress.orange > span { background: linear-gradient(90deg, #fb923c, var(--accent)); }
+    .progress.blue > span { background: linear-gradient(90deg, #60a5fa, #3b82f6); }
+    .progress.green > span { background: linear-gradient(90deg, #34d399, #10b981); }
+    .progress.red > span { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(100, 116, 139, 0.13);
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+
+    th {
+      text-align: left;
+      padding: 14px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(100, 116, 139, 0.14);
+      background: #fbfcfd;
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(100, 116, 139, 0.1);
+      vertical-align: top;
+    }
+
+    tbody tr:hover {
+      background: rgba(15, 118, 110, 0.03);
+    }
+
+    .kpi-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 7px 11px;
+      border: 1px solid rgba(100, 116, 139, 0.16);
+      background: white;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .page {
+      display: none;
+      animation: fade 240ms ease;
+    }
+
+    .page.active { display: block; }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: white;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .mini-card {
+      border: 1px solid rgba(100, 116, 139, 0.13);
+      border-radius: 14px;
+      padding: 14px;
+      background: white;
+    }
+
+    .mini-card strong {
+      display: block;
+      font-size: 22px;
+      margin-top: 8px;
+      letter-spacing: -0.03em;
+    }
+
+    .waterfall {
+      display: grid;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .waterfall-row {
+      display: grid;
+      grid-template-columns: 160px 1fr 70px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .waterfall-bar {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.12);
+      overflow: hidden;
+    }
+
+    .waterfall-bar span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-2));
+    }
+
+    .note-box {
+      border-left: 4px solid var(--accent);
+      background: rgba(249, 115, 22, 0.07);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: #7c4a13;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .report-block {
+      background: white;
+      border-radius: 16px;
+      border: 1px solid rgba(100, 116, 139, 0.13);
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 12px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timeline-item time {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding-top: 2px;
+    }
+
+    .bar-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .bar-item {
+      display: grid;
+      gap: 8px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .mobile-tabs {
+      display: none;
+    }
+
+    @media (max-width: 1200px) {
+      .hero,
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .hero-metrics,
+      .mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .span-8, .span-7, .span-6, .span-5, .span-4, .span-3 {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+      .main {
+        padding: 16px;
+      }
+      .title-block h2 {
+        font-size: 28px;
+      }
+      .hero-metrics,
+      .mini-grid {
+        grid-template-columns: 1fr;
+      }
+      .mobile-tabs {
+        display: flex;
+        gap: 8px;
+        overflow: auto;
+        padding-bottom: 4px;
+      }
+      .mobile-tabs .nav-btn {
+        min-width: 210px;
+        background: white;
+        border: 1px solid var(--border);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">ATR</div>
+        <div>
+          <h1>AgentTreasuryRouter</h1>
+          <p>Stablecoin treasury autopilot</p>
+        </div>
+      </div>
+
+      <div>
+        <p class="nav-group-title">Control Surfaces</p>
+        <nav class="nav" aria-label="Sidebar navigation">
+          <button class="nav-btn active" data-page="overview">
+            <span class="nav-icon">◎</span>
+            <span class="nav-label"><strong>Reserve Overview</strong><span>Health, allocation, runway</span></span>
+            <span class="nav-pill">Live</span>
+          </button>
+          <button class="nav-btn" data-page="routes">
+            <span class="nav-icon">⇄</span>
+            <span class="nav-label"><strong>Liquidity Routes</strong><span>Yield and transfer paths</span></span>
+            <span class="nav-pill">12</span>
+          </button>
+          <button class="nav-btn" data-page="stress">
+            <span class="nav-icon">△</span>
+            <span class="nav-label"><strong>Stress Tests</strong><span>Depeg and bridge scenarios</span></span>
+            <span class="nav-pill">4</span>
+          </button>
+          <button class="nav-btn" data-page="queue">
+            <span class="nav-icon">≋</span>
+            <span class="nav-label"><strong>Rebalance Queue</strong><span>Pending reserve actions</span></span>
+            <span class="nav-pill">9</span>
+          </button>
+          <button class="nav-btn" data-page="reports">
+            <span class="nav-icon">▣</span>
+            <span class="nav-label"><strong>Policy Reports</strong><span>Audit, rationale, governance</span></span>
+            <span class="nav-pill">3</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:16px;">Agent Status</h3>
+            <div class="muted tiny">8-agent treasury pipeline</div>
+          </div>
+          <span class="badge success">Nominal</span>
+        </div>
+        <div class="agent-stack">
+          <div class="agent-row"><div><span class="dot success"></span>Reserve Indexer<small>250,184 events normalized</small></div><strong>0 tok</strong></div>
+          <div class="agent-row"><div><span class="dot success"></span>Yield Router<small>Whitelisted strategies only</small></div><strong>0 tok</strong></div>
+          <div class="agent-row"><div><span class="dot info"></span>Exposure Analyst<small>Issuer concentration review</small></div><strong>2.8k</strong></div>
+          <div class="agent-row"><div><span class="dot info"></span>Liquidity Planner<small>14-day runway forecast</small></div><strong>2.8k</strong></div>
+          <div class="agent-row"><div><span class="dot warning"></span>Stress Simulator<small>Bridge outage recompute</small></div><strong>2.8k</strong></div>
+          <div class="agent-row"><div><span class="dot info"></span>Rebalance Strategist<small>9 proposals queued</small></div><strong>2.8k</strong></div>
+          <div class="agent-row"><div><span class="dot success"></span>Governance Drafter<small>Board memo draft ready</small></div><strong>2.8k</strong></div>
+          <div class="agent-row"><div><span class="dot success"></span>Treasury Copilot<small>Continuous monitoring</small></div><strong>2.8k</strong></div>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="card-header" style="margin-bottom:10px;">
+          <div>
+            <h3 style="font-size:16px;">Token Budget</h3>
+            <div class="muted tiny">Projected MiMo demand</div>
+          </div>
+        </div>
+        <div class="bar-list">
+          <div class="bar-item">
+            <div class="bar-label"><span>Daily</span><strong>17.0M</strong></div>
+            <div class="progress"><span style="width: 84%"></span></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Weekly</span><strong>119M</strong></div>
+            <div class="progress blue"><span style="width: 76%"></span></div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label"><span>Monthly</span><strong>510M</strong></div>
+            <div class="progress orange"><span style="width: 91%"></span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="shell">
+        <div class="mobile-tabs" aria-label="Mobile navigation"></div>
+
+        <section class="topbar">
+          <div class="title-block">
+            <div class="kpi-inline">
+              <span class="badge success">Treasury status: Healthy</span>
+              <span class="badge info">2 deterministic + 6 LLM agents</span>
+              <span class="badge neutral">Last sync 14:32 UTC</span>
+            </div>
+            <h2 id="pageTitle">Reserve Overview</h2>
+            <p id="pageSubtitle">A reserve-first control canvas for crypto-native operations teams, treasury managers, and governance stakeholders. Deterministic enforcement handles high-volume routing while MiMo reasoning agents focus on ambiguity, policy tradeoffs, and explainability.</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn">Export snapshot</button>
+            <button class="btn">Replay simulation</button>
+            <button class="btn primary">Approve policy batch</button>
+          </div>
+        </section>
+
+        <section class="hero" aria-label="Summary hero">
+          <div>
+            <div class="card-header">
+              <div>
+                <h3>Total Reserve Footprint</h3>
+                <div class="muted small">Stablecoin treasury autopilot with cross-chain visibility, policy-enforced routing, and full workflow traceability.</div>
+              </div>
+              <span class="badge success">Runway above threshold</span>
+            </div>
+            <div class="hero-metrics">
+              <article class="metric">
+                <div class="label">Total reserves</div>
+                <div class="value">$428.6M</div>
+                <div class="sub">Across 6 chains, 14 venues, and 3 policy buckets.</div>
+              </article>
+              <article class="metric">
+                <div class="label">Liquid in 24h</div>
+                <div class="value">$118.4M</div>
+                <div class="sub">27.6% instantly available for payroll, market ops, and redemptions.</div>
+              </article>
+              <article class="metric">
+                <div class="label">Forecast runway</div>
+                <div class="value">19.4 mo</div>
+                <div class="sub">Based on current payout velocity and invoice pipeline.</div>
+              </article>
+              <article class="metric">
+                <div class="label">Policy drift</div>
+                <div class="value">3.2%</div>
+                <div class="sub">Above target in Ethereum hot liquidity and bridge reserve buffers.</div>
+              </article>
+            </div>
+          </div>
+          <aside class="hero-aside">
+            <div class="card-header" style="margin-bottom: 0;">
+              <div>
+                <h3>Autonomy Summary</h3>
+                <div class="muted tiny">Short-circuit safety model</div>
+              </div>
+              <span class="badge warning">1 caution</span>
+            </div>
+            <div class="summary-list">
+              <div class="summary-item">
+                <div><strong>Deterministic event handling</strong><span>250k+ daily normalized events without token spend</span></div>
+                <strong>100%</strong>
+              </div>
+              <div class="summary-item">
+                <div><strong>Critical path latency</strong><span>Target under 3 seconds for reserve actions</span></div>
+                <strong>2.4s</strong>
+              </div>
+              <div class="summary-item">
+                <div><strong>Explainability trace coverage</strong><span>Every LLM recommendation anchored to policy and context</span></div>
+                <strong>Full</strong>
+              </div>
+              <div class="summary-item">
+                <div><strong>Highest current risk</strong><span>Arbitrum bridge contingency and USDT issuer concentration</span></div>
+                <strong>Medium</strong>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <div id="overview" class="page active">
+          <section class="cards-grid">
+            <article class="card span-8">
+              <div class="card-header">
+                <div>
+                  <h3>Reserve Balance Trend</h3>
+                  <div class="muted small">30-day tracked treasury value vs liquid operating balance</div>
+                </div>
+                <div class="kpi-inline">
+                  <span class="chip">NAV +4.8% MTD</span>
+                  <span class="chip">Variance 1.2%</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 760 320" width="100%" role="img" aria-label="Reserve balance chart showing total reserves and liquid reserves over 30 days">
+                  <defs>
+                    <linearGradient id="fillTeal" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.18"></stop>
+                      <stop offset="100%" stop-color="#0F766E" stop-opacity="0.02"></stop>
+                    </linearGradient>
+                    <linearGradient id="fillOrange" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stop-color="#F97316" stop-opacity="0.14"></stop>
+                      <stop offset="100%" stop-color="#F97316" stop-opacity="0.02"></stop>
+                    </linearGradient>
+                  </defs>
+                  <rect x="0" y="0" width="760" height="320" rx="16" fill="#FFFFFF"></rect>
+                  <g stroke="#64748B" stroke-opacity="0.15">
+                    <line x1="60" y1="40" x2="720" y2="40"></line>
+                    <line x1="60" y1="90" x2="720" y2="90"></line>
+                    <line x1="60" y1="140" x2="720" y2="140"></line>
+                    <line x1="60" y1="190" x2="720" y2="190"></line>
+                    <line x1="60" y1="240" x2="720" y2="240"></line>
+                    <line x1="60" y1="290" x2="720" y2="290"></line>
+                  </g>
+                  <g fill="#64748B" font-size="11" font-family="Inter, system-ui, sans-serif">
+                    <text x="18" y="44">$440M</text>
+                    <text x="18" y="94">$432M</text>
+                    <text x="18" y="144">$424M</text>
+                    <text x="18" y="194">$416M</text>
+                    <text x="18" y="244">$408M</text>
+                    <text x="18" y="294">$400M</text>
+                    <text x="60" y="308">Day 1</text>
+                    <text x="190" y="308">Day 8</text>
+                    <text x="320" y="308">Day 15</text>
+                    <text x="455" y="308">Day 22</text>
+                    <text x="590" y="308">Day 29</text>
+                  </g>
+                  <path d="M60 204 L82 198 L105 201 L128 193 L150 188 L173 183 L196 176 L219 180 L241 170 L264 166 L287 160 L309 155 L332 149 L355 152 L378 144 L400 138 L423 135 L446 132 L469 126 L491 120 L514 122 L537 114 L560 108 L582 102 L605 100 L628 94 L651 88 L673 82 L696 76 L720 70 L720 290 L60 290 Z" fill="url(#fillTeal)"></path>
+                  <path d="M60 238 L82 236 L105 234 L128 230 L150 228 L173 224 L196 220 L219 216 L241 214 L264 209 L287 206 L309 203 L332 197 L355 194 L378 191 L400 185 L423 182 L446 179 L469 174 L491 171 L514 168 L537 166 L560 163 L582 160 L605 157 L628 154 L651 150 L673 146 L696 142 L720 138 L720 290 L60 290 Z" fill="url(#fillOrange)"></path>
+                  <path d="M60 204 L82 198 L105 201 L128 193 L150 188 L173 183 L196 176 L219 180 L241 170 L264 166 L287 160 L309 155 L332 149 L355 152 L378 144 L400 138 L423 135 L446 132 L469 126 L491 120 L514 122 L537 114 L560 108 L582 102 L605 100 L628 94 L651 88 L673 82 L696 76 L720 70" fill="none" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+                  <path d="M60 238 L82 236 L105 234 L128 230 L150 228 L173 224 L196 220 L219 216 L241 214 L264 209 L287 206 L309 203 L332 197 L355 194 L378 191 L400 185 L423 182 L446 179 L469 174 L491 171 L514 168 L537 166 L560 163 L582 160 L605 157 L628 154 L651 150 L673 146 L696 142 L720 138" fill="none" stroke="#F97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                </svg>
+              </div>
+              <div class="legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:#0F766E"></span>Total reserves</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#F97316"></span>Liquid operating reserves</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#14B8A6"></span>Policy trend improving after automated reallocations</span>
+              </div>
+              <p class="footer-note">Text summary: Total reserves rose from approximately $413M to $428.6M over 30 days while liquid reserves increased steadily, indicating that operating capacity improved without breaching yield deployment caps.</p>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-header">
+                <div>
+                  <h3>Allocation by Bucket</h3>
+                  <div class="muted small">Operating, buffered, and yield-deployed capital</div>
+                </div>
+                <span class="badge info">Policy aligned</span>
+              </div>
+              <div class="seg-list">
+                <div class="seg-row">
+                  <div class="seg-top"><strong>Operating liquidity</strong><span>27.6%</span></div>
+                  <div class="progress"><span style="width:27.6%"></span></div>
+                  <div class="muted tiny" style="margin-top:8px;">$118.4M available in <24h across hot wallets, CEX buffers, and MM float.</div>
+                </div>
+                <div class="seg-row">
+                  <div class="seg-top"><strong>Risk buffer reserves</strong><span>31.8%</span></div>
+                  <div class="progress blue"><span style="width:31.8%"></span></div>
+                  <div class="muted tiny" style="margin-top:8px;">$136.2M earmarked for redemptions, bridge contingency, and governance mandates.</div>
+                </div>
+                <div class="seg-row">
+                  <div class="seg-top"><strong>Yield-deployed</strong><span>40.6%</span></div>
+                  <div class="progress green"><span style="width:40.6%"></span></div>
+                  <div class="muted tiny" style="margin-top:8px;">$174.0M routed only to approved strategies within venue and issuer concentration limits.</div>
+                </div>
+              </div>
+              <div class="note-box" style="margin-top:14px;">Automated routing is currently holding back an additional $11.6M from deployment because the USDT issuer concentration cap would be exceeded on one venue.</div>
+            </article>
+
+            <article class="card span-5">
+              <div class="card-header">
+                <div>
+                  <h3>Issuer Exposure</h3>
+                  <div class="muted small">Concentration monitored by Exposure Analyst</div>
+                </div>
+                <span class="badge warning">1 limit near cap</span>
+              </div>
+              <div class="bar-list">
+                <div class="bar-item">
+                  <div class="bar-label"><span>USDC</span><strong>42%</strong></div>
+                  <div class="progress"><span style="width:42%"></span></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-label"><span>USDT</span><strong>28%</strong></div>
+                  <div class="progress orange"><span style="width:28%"></span></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-label"><span>DAI / sDAI</span><strong>14%</strong></div>
+                  <div class="progress blue"><span style="width:14%"></span></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-label"><span>USDS</span><strong>9%</strong></div>
+                  <div class="progress green"><span style="width:9%"></span></div>
+                </div>
+                <div class="bar-item">
+                  <div class="bar-label"><span>Other whitelisted</span><strong>7%</strong></div>
+                  <div class="progress red"><span style="width:7%"></span></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card span-7">
+              <div class="card-header">
+                <div>
+                  <h3>Chain and Venue Snapshot</h3>
+                  <div class="muted small">Reserve Indexer normalized balances, liabilities, and venue dependencies</div>
+                </div>
+                <span class="badge success">6 chains reconciled</span>
+              </div>
+              <div class="mini-grid">
+                <div class="mini-card"><div class="muted tiny">Ethereum</div><strong>$176.4M</strong><div class="muted tiny">Prime operating and governance chain</div></div>
+                <div class="mini-card"><div class="muted tiny">Base</div><strong>$72.8M</strong><div class="muted tiny">Payroll and vendor settlement growth</div></div>
+                <div class="mini-card"><div class="muted tiny">Arbitrum</div><strong>$58.9M</strong><div class="muted tiny">MM buffers, bridge caution active</div></div>
+                <div class="mini-card"><div class="muted tiny">Solana</div><strong>$46.2M</strong><div class="muted tiny">High settlement speed operations</div></div>
+                <div class="mini-card"><div class="muted tiny">Polygon</div><strong>$38.1M</strong><div class="muted tiny">Consumer payment corridors</div></div>
+                <div class="mini-card"><div class="muted tiny">CEX + custody</div><strong>$36.2M</strong><div class="muted tiny">Emergency liquidity and hedging</div></div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="routes" class="page">
+          <section class="cards-grid">
+            <article class="card span-7">
+              <div class="card-header">
+                <div>
+                  <h3>Liquidity Routes</h3>
+                  <div class="muted small">Whitelisted reserve paths ranked by utility, safety, and policy fit</div>
+                </div>
+                <span class="badge info">12 active routes</span>
+              </div>
+              <div class="route-list">
+                <div class="route-item">
+                  <div class="route-top"><strong>Ethereum hot wallet → Base ops vault</strong><span class="badge success">Preferred</span></div>
+                  <div class="muted small">Purpose: vendor settlement and payroll runway extension</div>
+                  <div class="waterfall">
+                    <div class="waterfall-row"><span class="muted small">Capacity</span><div class="waterfall-bar"><span style="width:82%"></span></div><strong>$24M</strong></div>
+                    <div class="waterfall-row"><span class="muted small">Transfer confidence</span><div class="waterfall-bar"><span style="width:95%; background:linear-gradient(90deg,#34d399,#10b981)"></span></div><strong>0.95</strong></div>
+                  </div>
+                </div>
+                <div class="route-item">
+                  <div class="route-top"><strong>CEX reserve buffer → Ethereum MM wallet</strong><span class="badge warning">Monitor</span></div>
+                  <div class="muted small">Purpose: absorb market-making inventory spikes during volatility</div>
+                  <div class="waterfall">
+                    <div class="waterfall-row"><span class="muted small">Capacity</span><div class="waterfall-bar"><span style="width:64%"></span></div><strong>$16M</strong></div>
+                    <div class="waterfall-row"><span class="muted small">Transfer confidence</span><div class="waterfall-bar"><span style="width:78%; background:linear-gradient(90deg,#fbbf24,#f59e0b)"></span></div><strong>0.78</strong></div>
+                  </div>
+                </div>
+                <div class="route-item">
+                  <div class="route-top"><strong>Arbitrum idle reserves → sDAI policy vault</strong><span class="badge info">Yield route</span></div>
+                  <div class="muted small">Purpose: move excess idle stablecoins under whitelisted strategy ceiling</div>
+                  <div class="waterfall">
+                    <div class="waterfall-row"><span class="muted small">Capacity</span><div class="waterfall-bar"><span style="width:58%"></span></div><strong>$12.5M</strong></div>
+                    <div class="waterfall-row"><span class="muted small">Transfer confidence</span><div class="waterfall-bar"><span style="width:88%; background:linear-gradient(90deg,#2dd4bf,#0f766e)"></span></div><strong>0.88</strong></div>
+                  </div>
+                </div>
+                <div class="route-item">
+                  <div class="route-top"><strong>Polygon merchant pool → Solana settlement lane</strong><span class="badge info">Fast lane</span></div>
+                  <div class="muted small">Purpose: reduce weekend settlement drag for high-frequency merchant batches</div>
+                  <div class="waterfall">
+                    <div class="waterfall-row"><span class="muted small">Capacity</span><div class="waterfall-bar"><span style="width:46%"></span></div><strong>$8.2M</strong></div>
+                    <div class="waterfall-row"><span class="muted small">Transfer confidence</span><div class="waterfall-bar"><span style="width:91%; background:linear-gradient(90deg,#60a5fa,#3b82f6)"></span></div><strong>0.91</strong></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card span-5">
+              <div class="card-header">
+                <div>
+                  <h3>Route Quality Signals</h3>
+                  <div class="muted small">Deterministic controls + LLM rationale blend</div>
+                </div>
+                <span class="badge success">Within policy</span>
+              </div>
+              <div class="scenario-list">
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Policy adherence</strong><span>97.2%</span></div>
+                  <div class="progress"><span style="width:97.2%"></span></div>
+                  <p class="muted tiny">Most route suppressions are caused by issuer concentration and bridge reserve minimums, not missing liquidity.</p>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Average execution latency</strong><span>2.1s</span></div>
+                  <div class="progress blue"><span style="width:70%"></span></div>
+                  <p class="muted tiny">Critical routes remain below the &lt;3 second target even during elevated event ingestion periods.</p>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Yield uplift unlocked</strong><span>118 bps</span></div>
+                  <div class="progress green"><span style="width:61%"></span></div>
+                  <p class="muted tiny">Measured against idle reserve baseline after deterministic whitelisting and risk bucket checks.</p>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Blocked route pressure</strong><span>$11.6M</span></div>
+                  <div class="progress orange"><span style="width:44%"></span></div>
+                  <p class="muted tiny">Potentially deployable capital held back for safety because venue and issuer overlap is too high.</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="card span-12">
+              <div class="card-header">
+                <div>
+                  <h3>Route Matrix</h3>
+                  <div class="muted small">Illustrative routing map across chains, strategy vaults, and operating endpoints</div>
+                </div>
+                <div class="kpi-inline">
+                  <span class="chip">Hard approvals enforced</span>
+                  <span class="chip">No external dependencies</span>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 1100 360" width="100%" role="img" aria-label="Liquidity route matrix diagram">
+                  <rect x="0" y="0" width="1100" height="360" rx="18" fill="#FFFFFF"></rect>
+                  <g font-family="Inter, system-ui, sans-serif" font-size="13" fill="#0F172A">
+                    <rect x="40" y="52" width="190" height="56" rx="14" fill="#F8FAFC" stroke="#0F766E" stroke-opacity="0.16"></rect>
+                    <text x="60" y="76" font-weight="700">Ethereum Ops Wallet</text>
+                    <text x="60" y="95" fill="#64748B">$62.4M liquid</text>
+
+                    <rect x="40" y="150" width="190" height="56" rx="14" fill="#F8FAFC" stroke="#3B82F6" stroke-opacity="0.18"></rect>
+                    <text x="60" y="174" font-weight="700">CEX Reserve Buffer</text>
+                    <text x="60" y="193" fill="#64748B">$18.1M emergency float</text>
+
+                    <rect x="40" y="248" width="190" height="56" rx="14" fill="#F8FAFC" stroke="#F97316" stroke-opacity="0.2"></rect>
+                    <text x="60" y="272" font-weight="700">Arbitrum Idle Vault</text>
+                    <text x="60" y="291" fill="#64748B">$21.3M deployable</text>
+
+                    <rect x="448" y="32" width="220" height="56" rx="14" fill="#ECFDF5" stroke="#10B981" stroke-opacity="0.25"></rect>
+                    <text x="468" y="56" font-weight="700">Base Operations Vault</text>
+                    <text x="468" y="75" fill="#64748B">Payroll / vendor lane</text>
+
+                    <rect x="448" y="126" width="220" height="56" rx="14" fill="#EFF6FF" stroke="#3B82F6" stroke-opacity="0.25"></rect>
+                    <text x="468" y="150" font-weight="700">Ethereum MM Wallet</text>
+                    <text x="468" y="169" fill="#64748B">Market making inventory</text>
+
+                    <rect x="448" y="220" width="220" height="56" rx="14" fill="#F0FDFA" stroke="#14B8A6" stroke-opacity="0.25"></rect>
+                    <text x="468" y="244" font-weight="700">sDAI Policy Vault</text>
+                    <text x="468" y="263" fill="#64748B">Yield router target</text>
+
+                    <rect x="448" y="314" width="220" height="34" rx="14" fill="#FFF7ED" stroke="#F97316" stroke-opacity="0.25"></rect>
+                    <text x="468" y="336" font-weight="700">Solana Settlement Lane</text>
+
+                    <rect x="840" y="78" width="210" height="56" rx="14" fill="#F8FAFC" stroke="#64748B" stroke-opacity="0.15"></rect>
+                    <text x="860" y="102" font-weight="700">Policy Engine</text>
+                    <text x="860" y="121" fill="#64748B">Limits, approvals, suppression</text>
+
+                    <rect x="840" y="214" width="210" height="56" rx="14" fill="#F8FAFC" stroke="#64748B" stroke-opacity="0.15"></rect>
+                    <text x="860" y="238" font-weight="700">Treasury Copilot</text>
+                    <text x="860" y="257" fill="#64748B">Narrative + rationale trace</text>
+                  </g>
+                  <g fill="none" stroke-linecap="round">
+                    <path d="M230 80 C320 80, 340 60, 448 60" stroke="#10B981" stroke-width="6"></path>
+                    <path d="M230 178 C320 178, 340 154, 448 154" stroke="#3B82F6" stroke-width="6"></path>
+                    <path d="M230 276 C320 276, 340 248, 448 248" stroke="#14B8A6" stroke-width="6"></path>
+                    <path d="M230 276 C330 276, 360 330, 448 330" stroke="#F97316" stroke-width="6" stroke-dasharray="10 8"></path>
+                    <path d="M668 60 C770 60, 772 106, 840 106" stroke="#10B981" stroke-width="4"></path>
+                    <path d="M668 154 C770 154, 772 106, 840 106" stroke="#3B82F6" stroke-width="4"></path>
+                    <path d="M668 248 C770 248, 772 242, 840 242" stroke="#14B8A6" stroke-width="4"></path>
+                    <path d="M668 330 C770 330, 772 242, 840 242" stroke="#F97316" stroke-width="4"></path>
+                  </g>
+                </svg>
+              </div>
+              <p class="footer-note">Text summary: high-confidence routes support Base operations, Ethereum market making, and policy vault deployment, while one orange dashed route remains conditional due to stress-test sensitivity and bridge reserve minimums.</p>
+            </article>
+          </section>
+        </div>
+
+        <div id="stress" class="page">
+          <section class="cards-grid">
+            <article class="card span-8">
+              <div class="card-header">
+                <div>
+                  <h3>Stress Test Outcomes</h3>
+                  <div class="muted small">Stress Simulator modeled depeg, bridge failure, and liquidity crunch scenarios</div>
+                </div>
+                <span class="badge warning">Bridge contingency active</span>
+              </div>
+              <div class="table-wrap">
+                <table aria-label="Stress test scenarios">
+                  <thead>
+                    <tr>
+                      <th>Scenario</th>
+                      <th>Trigger</th>
+                      <th>Estimated reserve hit</th>
+                      <th>24h liquid coverage</th>
+                      <th>Automated response</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>USDT 4% depeg</strong><div class="muted tiny">Issuer concentration shock</div></td>
+                      <td>Exchange discount + OTC widening</td>
+                      <td>-$4.8M mark-to-market</td>
+                      <td>2.3x required outflows</td>
+                      <td>Throttle deployment, rotate into USDC + DAI, alert governance</td>
+                      <td><span class="badge success">Contained</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Arbitrum bridge outage</strong><div class="muted tiny">72h bridge unavailable</div></td>
+                      <td>Finality or relayer failure</td>
+                      <td>-$0.9M friction + delayed availability</td>
+                      <td>1.4x required outflows</td>
+                      <td>Promote CEX buffer, hold local hot liquidity, suppress nonessential yield routes</td>
+                      <td><span class="badge warning">Tight</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>CEX withdrawal slowdown</strong><div class="muted tiny">Emergency float access delayed</div></td>
+                      <td>Venue operational stress</td>
+                      <td>-$0.4M opportunity cost</td>
+                      <td>1.9x required outflows</td>
+                      <td>Redirect to onchain MM wallet and increase payroll pre-funding</td>
+                      <td><span class="badge success">Contained</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>Liquidity crunch + payout spike</strong><div class="muted tiny">Payroll + vendor surge in same window</div></td>
+                      <td>2.1x normal payout day</td>
+                      <td>-$3.1M drag from rapid redeploy unwind</td>
+                      <td>1.2x required outflows</td>
+                      <td>Fast-track queue items 02, 04, 06 and suspend long-tail deployments</td>
+                      <td><span class="badge warning">Watch</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-header">
+                <div>
+                  <h3>Scenario Resilience</h3>
+                  <div class="muted small">Post-mitigation survivability score</div>
+                </div>
+                <span class="badge info">Updated 6m ago</span>
+              </div>
+              <div class="scenario-list">
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Depeg resilience</strong><span>84 / 100</span></div>
+                  <div class="progress"><span style="width:84%"></span></div>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Bridge continuity</strong><span>68 / 100</span></div>
+                  <div class="progress orange"><span style="width:68%"></span></div>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Liquidity crunch</strong><span>73 / 100</span></div>
+                  <div class="progress blue"><span style="width:73%"></span></div>
+                </div>
+                <div class="scenario-item">
+                  <div class="scenario-top"><strong>Explainability quality</strong><span>96 / 100</span></div>
+                  <div class="progress green"><span style="width:96%"></span></div>
+                </div>
+              </div>
+              <div class="note-box" style="margin-top:14px;">Highest-value mitigation: increase Arbitrum local stable buffer by $6M and lower weekend bridge dependence for operational payouts.</div>
+            </article>
+
+            <article class="card span-6">
+              <div class="card-header">
+                <div>
+                  <h3>Liquidity Coverage Under Stress</h3>
+                  <div class="muted small">Modeled coverage for 7-day operational demand</div>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <svg viewBox="0 0 620 290" width="100%" role="img" aria-label="Bar chart of stress scenario coverage ratios">
+                  <rect x="0" y="0" width="620" height="290" rx="16" fill="#FFFFFF"></rect>
+                  <g stroke="#64748B" stroke-opacity="0.15">
+                    <line x1="70" y1="40" x2="580" y2="40"></line>
+                    <line x1="70" y1="90" x2="580" y2="90"></line>
+                    <line x1="70" y1="140" x2="580" y2="140"></line>
+                    <line x1="70" y1="190" x2="580" y2="190"></line>
+                    <line x1="70" y1="240" x2="580" y2="240"></line>
+                  </g>
+                  <g fill="#64748B" font-size="11" font-family="Inter, system-ui, sans-serif">
+                    <text x="30" y="44">2.5x</text>
+                    <text x="30" y="94">2.0x</text>
+                    <text x="30" y="144">1.5x</text>
+                    <text x="30" y="194">1.0x</text>
+                    <text x="30" y="244">0.5x</text>
+                  </g>
+                  <rect x="110" y="86" width="78" height="154" rx="14" fill="#0F766E"></rect>
+                  <rect x="232" y="142" width="78" height="98" rx="14" fill="#F59E0B"></rect>
+                  <rect x="354" y="118" width="78" height="122" rx="14" fill="#3B82F6"></rect>
+                  <rect x="476" y="166" width="78" height="74" rx="14" fill="#F97316"></rect>
+                  <g fill="#0F172A" font-size="12" font-family="Inter, system-ui, sans-serif" text-anchor="middle">
+                    <text x="149" y="258">USDT depeg</text>
+                    <text x="271" y="258">Bridge outage</text>
+                    <text x="393" y="258">CEX delay</text>
+                    <text x="515" y="258">Payout spike</text>
+                    <text x="149" y="78">2.3x</text>
+                    <text x="271" y="134">1.4x</text>
+                    <text x="393" y="110">1.9x</text>
+                    <text x="515" y="158">1.2x</text>
+                  </g>
+                </svg>
+              </div>
+              <p class="footer-note">Text summary: All modeled events remain above 1.0x seven-day coverage, but bridge outages and payout spikes approach the lower operating comfort band and justify proactive rebalancing.</p>
+            </article>
+
+            <article class="card span-6">
+              <div class="card-header">
+                <div>
+                  <h3>Stress Simulator Notes</h3>
+                  <div class="muted small">Reasoning highlights produced for operators and governance stakeholders</div>
+                </div>
+                <span class="badge neutral">Traceable</span>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item">
+                  <time>Finding 01</time>
+                  <div class="report-block">
+                    <strong>Deterministic buffers are doing most of the safety work.</strong>
+                    <span class="muted small">The scenario engine shows that pre-positioned operating liquidity materially reduces the need for expensive emergency withdrawals or policy overrides.</span>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <time>Finding 02</time>
+                  <div class="report-block">
+                    <strong>Bridge dependence is the largest non-market fragility.</strong>
+                    <span class="muted small">Notional losses are modest, but timing risk can still threaten treasury commitments if multiple payouts stack into a constrained weekend window.</span>
+                  </div>
+                </div>
+                <div class="timeline-item">
+                  <time>Finding 03</time>
+                  <div class="report-block">
+                    <strong>Issuer diversification improves policy flexibility.</strong>
+                    <span class="muted small">Reducing USDT overlap across venues would unlock more yield routing headroom while also improving depeg survivability scores.</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="queue" class="page">
+          <section class="cards-grid">
+            <article class="card span-12">
+              <div class="card-header">
+                <div>
+                  <h3>Rebalance Queue</h3>
+                  <div class="muted small">Recommended reserve moves from Rebalance Strategist with deterministic policy gates</div>
+                </div>
+                <div class="kpi-inline">
+                  <span class="badge warning">9 queued actions</span>
+                  <span class="badge success">3 auto-approvable</span>
+                  <span class="badge info">6 need operator review</span>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table aria-label="Rebalance queue table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Priority</th>
+                      <th>Move</th>
+                      <th>Amount</th>
+                      <th>Why now</th>
+                      <th>Confidence</th>
+                      <th>Policy check</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>RB-01</strong></td>
+                      <td><span class="badge error">High</span></td>
+                      <td>Ethereum ops wallet → Base operations vault</td>
+                      <td>$9.5M</td>
+                      <td>Extend 14-day operating runway before payroll batch lands Monday</td>
+                      <td>0.97</td>
+                      <td>All limits pass</td>
+                      <td><span class="badge success">Auto-approve</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-02</strong></td>
+                      <td><span class="badge error">High</span></td>
+                      <td>CEX reserve buffer → Ethereum MM wallet</td>
+                      <td>$6.0M</td>
+                      <td>Absorb expected market-making inventory expansion under volatility regime</td>
+                      <td>0.89</td>
+                      <td>Venue latency elevated</td>
+                      <td><span class="badge warning">Review</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-03</strong></td>
+                      <td><span class="badge warning">Medium</span></td>
+                      <td>Arbitrum idle vault → sDAI policy vault</td>
+                      <td>$4.2M</td>
+                      <td>Idle reserve above minimum local contingency threshold</td>
+                      <td>0.92</td>
+                      <td>Bridge stress watch active</td>
+                      <td><span class="badge warning">Review</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-04</strong></td>
+                      <td><span class="badge error">High</span></td>
+                      <td>Polygon merchant pool → Solana settlement lane</td>
+                      <td>$3.8M</td>
+                      <td>Reduce settlement lag for merchant weekend flows</td>
+                      <td>0.94</td>
+                      <td>All limits pass</td>
+                      <td><span class="badge success">Auto-approve</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-05</strong></td>
+                      <td><span class="badge warning">Medium</span></td>
+                      <td>USDT venue exposure trim → diversified custody bucket</td>
+                      <td>$7.4M</td>
+                      <td>Issuer concentration nearing cap on one venue</td>
+                      <td>0.87</td>
+                      <td>Requires governance memo</td>
+                      <td><span class="badge info">Drafting</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-06</strong></td>
+                      <td><span class="badge warning">Medium</span></td>
+                      <td>Ethereum hot liquidity → emergency bridge buffer</td>
+                      <td>$6.0M</td>
+                      <td>Improve bridge outage survivability from 1.4x to 1.7x coverage</td>
+                      <td>0.95</td>
+                      <td>All limits pass</td>
+                      <td><span class="badge success">Auto-approve</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-07</strong></td>
+                      <td><span class="badge warning">Medium</span></td>
+                      <td>Yield vault unwind → Base vendor settlement reserve</td>
+                      <td>$5.1M</td>
+                      <td>Invoice cluster detected inside 72-hour window</td>
+                      <td>0.84</td>
+                      <td>Opportunity cost acceptable</td>
+                      <td><span class="badge warning">Review</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-08</strong></td>
+                      <td><span class="badge neutral">Low</span></td>
+                      <td>DAI reserve top-up → governance mandate bucket</td>
+                      <td>$2.7M</td>
+                      <td>Align with board preference for decentralized collateral mix</td>
+                      <td>0.81</td>
+                      <td>Policy note attached</td>
+                      <td><span class="badge info">Queued</span></td>
+                    </tr>
+                    <tr>
+                      <td><strong>RB-09</strong></td>
+                      <td><span class="badge neutral">Low</span></td>
+                      <td>Custody sweep → reporting consolidation wallet</td>
+                      <td>$1.9M</td>
+                      <td>Improve audit trail cleanliness before monthly close</td>
+                      <td>0.93</td>
+                      <td>All limits pass</td>
+                      <td><span class="badge info">Queued</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-header">
+                <div>
+                  <h3>Queue Distribution</h3>
+                  <div class="muted small">By strategic objective</div>
+                </div>
+              </div>
+              <div class="bar-list">
+                <div class="bar-item"><div class="bar-label"><span>Runway extension</span><strong>3</strong></div><div class="progress"><span style="width:33%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>Risk reduction</span><strong>3</strong></div><div class="progress orange"><span style="width:33%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>Yield optimization</span><strong>2</strong></div><div class="progress blue"><span style="width:22%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>Reporting hygiene</span><strong>1</strong></div><div class="progress green"><span style="width:12%"></span></div></div>
+              </div>
+            </article>
+
+            <article class="card span-8">
+              <div class="card-header">
+                <div>
+                  <h3>Operator Notes</h3>
+                  <div class="muted small">Governance Drafter and Treasury Copilot reasoning summaries</div>
+                </div>
+                <span class="badge neutral">Human-readable</span>
+              </div>
+              <div class="report-block">
+                <strong>Recommended action set for next review window</strong>
+                <span class="muted small">Approve RB-01, RB-04, and RB-06 immediately under existing delegated thresholds. RB-02 and RB-03 should be reviewed together because bridge constraints change the effective cost of deploying Arbitrum idle balances. RB-05 warrants governance commentary because it changes issuer composition rather than only route placement.</span>
+              </div>
+              <div class="split">
+                <div class="report-block">
+                  <strong>Why the strategist is not maximizing yield</strong>
+                  <span class="muted small">The system prioritizes continuity of obligations over pure APY. Deterministic controls suppress proposals that would weaken short-horizon liquidity, even when risk-adjusted carry looks attractive.</span>
+                </div>
+                <div class="report-block">
+                  <strong>What changed since the last queue refresh</strong>
+                  <span class="muted small">Weekend payout forecasts moved higher, Arbitrum bridge reliability score softened, and one CEX venue increased withdrawal warning latency by 18 minutes, altering priority rankings.</span>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div id="reports" class="page">
+          <section class="cards-grid">
+            <article class="card span-5">
+              <div class="card-header">
+                <div>
+                  <h3>Policy Reports</h3>
+                  <div class="muted small">Board-ready and audit-ready outputs with rationale trace</div>
+                </div>
+                <span class="badge success">Trace complete</span>
+              </div>
+              <div class="policy-list">
+                <div class="policy-item">
+                  <strong>Monthly treasury health memo</strong>
+                  <p class="muted small">Summarizes reserve growth, liquidity coverage, concentration drift, and key actions recommended by the autonomous pipeline.</p>
+                  <div class="kpi-inline"><span class="badge success">Ready</span><span class="badge neutral">12 pages</span></div>
+                </div>
+                <div class="policy-item">
+                  <strong>Issuer concentration exception report</strong>
+                  <p class="muted small">Documents why $11.6M remains intentionally undeployed and maps the exact policy clauses preventing automated execution.</p>
+                  <div class="kpi-inline"><span class="badge warning">Review</span><span class="badge neutral">4 pages</span></div>
+                </div>
+                <div class="policy-item">
+                  <strong>Bridge contingency playbook</strong>
+                  <p class="muted small">Explains the stress-test assumptions, local liquidity minimums, and queue actions required for a 72-hour bridge outage.</p>
+                  <div class="kpi-inline"><span class="badge info">Updated</span><span class="badge neutral">7 pages</span></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card span-7">
+              <div class="card-header">
+                <div>
+                  <h3>Governance Narrative Preview</h3>
+                  <div class="muted small">Generated by Governance Drafter from structured reserve, policy, and stress context</div>
+                </div>
+                <button class="btn">Copy text</button>
+              </div>
+              <div class="report-block" style="min-height: 290px;">
+                <strong>Draft rationale</strong>
+                <span class="muted small">AgentTreasuryRouter recommends a conservative but operationally efficient reserve posture for the current cycle. Treasury health remains strong, with total reserves at $428.6M and 24-hour liquid coverage at $118.4M. The proposed rebalance package does not seek to maximize headline yield; instead, it improves payout continuity, strengthens bridge contingency coverage, and reduces concentrated exposure where the policy engine has identified elevated overlap risk. The autonomous stack has already suppressed several seemingly attractive deployment opportunities because they would weaken short-horizon obligations or move the treasury too close to issuer caps. This is an intended design property, reflecting the separation of deterministic controls from reasoning-heavy optimization. Governance attention is specifically requested for issuer diversification moves and for setting revised local liquidity minima on Arbitrum before the next high-volume settlement window.</span>
+                <span class="muted small">From an oversight perspective, every queued action is traceable to reserve snapshots, forecast changes, and explicit policy clauses. That full audit chain should allow the board to evaluate the quality of the autonomous system not only by financial outcome but also by process reliability, explainability, and containment of downside actions.</span>
+              </div>
+            </article>
+
+            <article class="card span-6">
+              <div class="card-header">
+                <div>
+                  <h3>Audit Coverage</h3>
+                  <div class="muted small">Workflow trace completeness by function</div>
+                </div>
+              </div>
+              <div class="bar-list">
+                <div class="bar-item"><div class="bar-label"><span>Reserve snapshots</span><strong>100%</strong></div><div class="progress"><span style="width:100%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>Policy decisions</span><strong>100%</strong></div><div class="progress blue"><span style="width:100%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>LLM recommendation traces</span><strong>98%</strong></div><div class="progress green"><span style="width:98%"></span></div></div>
+                <div class="bar-item"><div class="bar-label"><span>Post-action reconciliation</span><strong>94%</strong></div><div class="progress orange"><span style="width:94%"></span></div></div>
+              </div>
+              <div class="note-box" style="margin-top:14px;">Remaining audit gap is tied to two delayed venue confirmations during the last settlement cycle. The UI intentionally calls this out rather than hiding partial visibility.</div>
+            </article>
+
+            <article class="card span-6">
+              <div class="card-header">
+                <div>
+                  <h3>Reporting Timeline</h3>
+                  <div class="muted small">What gets generated and when</div>
+                </div>
+              </div>
+              <div class="timeline">
+                <div class="timeline-item">
+                  <time>Hourly</time>
+                  <div class="report-block"><strong>Reserve delta digest</strong><span class="muted small">Short operational brief with chain shifts, route suppressions, and liquidity runway changes.</span></div>
+                </div>
+                <div class="timeline-item">
+                  <time>Daily</time>
+                  <div class="report-block"><strong>Autonomy performance report</strong><span class="muted small">Covers token usage, false positive rate, queue aging, and critical path latency against targets.</span></div>
+                </div>
+                <div class="timeline-item">
+                  <time>Weekly</time>
+                  <div class="report-block"><strong>Risk and policy review pack</strong><span class="muted small">Synthesizes stress outcomes, issuer drift, and governance decisions for the treasury committee.</span></div>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <footer class="status-bar">
+          <div>AgentTreasuryRouter prototype • Single-file HTML UI • White / teal reserve control canvas</div>
+          <div>Source-aligned with PRD: 8 agents, 17M tokens/day target, reserve-first workflow, explainable autonomy</div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const pageMeta = {
+      overview: {
+        title: 'Reserve Overview',
+        subtitle: 'A reserve-first control canvas for crypto-native operations teams, treasury managers, and governance stakeholders. Deterministic enforcement handles high-volume routing while MiMo reasoning agents focus on ambiguity, policy tradeoffs, and explainability.'
+      },
+      routes: {
+        title: 'Liquidity Routes',
+        subtitle: 'Monitor whitelisted transfer and yield paths across chains, operating wallets, and policy vaults. Routing logic prioritizes safety, operational continuity, and capital efficiency in that order.'
+      },
+      stress: {
+        title: 'Stress Tests',
+        subtitle: 'Review modeled depeg, bridge outage, and payout crunch scenarios with text summaries, post-mitigation coverage, and operator-readable reasoning from the Stress Simulator.'
+      },
+      queue: {
+        title: 'Rebalance Queue',
+        subtitle: 'Inspect pending reserve actions generated by the Rebalance Strategist, filtered by deterministic policy gates, and annotated with confidence, rationale, and approval needs.'
+      },
+      reports: {
+        title: 'Policy Reports',
+        subtitle: 'Exportable governance and audit outputs that convert reserve telemetry into explainable narratives, policy exception reports, and board-ready treasury summaries.'
+      }
+    };
+
+    const navButtons = Array.from(document.querySelectorAll('.nav-btn'));
+    const pages = Array.from(document.querySelectorAll('.page'));
+    const pageTitle = document.getElementById('pageTitle');
+    const pageSubtitle = document.getElementById('pageSubtitle');
+    const mobileTabs = document.querySelector('.mobile-tabs');
+
+    function cloneMobileTabs() {
+      navButtons.forEach(btn => {
+        const clone = btn.cloneNode(true);
+        clone.classList.remove('active');
+        mobileTabs.appendChild(clone);
+      });
+    }
+
+    function setActivePage(pageId) {
+      navButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageId));
+      Array.from(mobileTabs.querySelectorAll('.nav-btn')).forEach(btn => btn.classList.toggle('active', btn.dataset.page === pageId));
+      pages.forEach(page => page.classList.toggle('active', page.id === pageId));
+      pageTitle.textContent = pageMeta[pageId].title;
+      pageSubtitle.textContent = pageMeta[pageId].subtitle;
+    }
+
+    function bindNavigation(scope) {
+      scope.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => setActivePage(btn.dataset.page));
+      });
+    }
+
+    cloneMobileTabs();
+    bindNavigation(document);
+    bindNavigation(mobileTabs);
+    setActivePage('overview');
+  </script>
+</body>
+</html>
